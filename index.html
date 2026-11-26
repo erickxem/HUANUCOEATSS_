@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>HuánucoEats Express · Simulador BPM (Cliente & Admin)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f2f8;
+      --surface: #ffffff;
+      --surface-2: #faf9fc;
+      --ink: #171226;
+      --muted: #675e7a;
+      --line: #e4dfee;
+      --brand: #ff3b2f;
+      --brand-2: #ff8636;
+      --brand-soft: #fff0ed;
+      --ok: #10a363;
+      --ok-soft: #e9f9f1;
+      --warn: #e59300;
+      --warn-soft: #fff6e0;
+      --bad: #dc2626;
+      --bad-soft: #fee2e2;
+      --nav: #171226;
+      --shadow: 0 10px 28px rgba(23, 18, 38, 0.08);
+      --radius: 18px;
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #100c1a;
+        --surface: #1b1528;
+        --surface-2: #241c35;
+        --ink: #f4effc;
+        --muted: #a69cb8;
+        --line: #342a48;
+        --brand-soft: #311d26;
+        --ok-soft: #122d24;
+        --warn-soft: #332712;
+        --bad-soft: #36171d;
+        --nav: #0b0812;
+        --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        color-scheme: dark;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    button, input, select { font-family: inherit; }
+    button { cursor: pointer; }
+
+    .mono {
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--nav);
+      color: #ffffff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand-box { display: flex; align-items: center; gap: 10px; }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      box-shadow: 0 6px 16px rgba(255, 59, 47, 0.32);
+    }
+
+    .brand-title { font-weight: 800; font-size: 18px; letter-spacing: -0.3px; }
+    .brand-title span { color: #ff7366; }
+    .brand-sub { font-size: 11.5px; color: rgba(255, 255, 255, 0.72); }
+
+    .controls-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .seg-group {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 3px;
+      border-radius: 999px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.82);
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .seg-btn.active { background: var(--brand); color: #ffffff; }
+
+    .device-btn {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 7px 12px;
+      border-radius: 999px;
+    }
+
+    .device-btn.active { background: #ffffff; color: var(--nav); border-color: #ffffff; }
+
+    .container { max-width: 1320px; margin: 0 auto; padding: 18px 16px 44px; }
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    body.device-mobile .view-panel.active > .pc-layout {
+      max-width: 430px;
+      margin: 0 auto;
+      grid-template-columns: 1fr !important;
+      background: var(--surface);
+      border: 9px solid var(--nav);
+      border-radius: 34px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .pc-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(340px, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .dual-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .pc-layout, .dual-layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .card:last-child { margin-bottom: 0; }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .card-title { margin: 0; font-size: 16px; font-weight: 800; }
+    .mut { color: var(--muted); font-size: 12.5px; }
+
+    .search-row { display: flex; gap: 8px; margin-bottom: 10px; }
+
+    .input-control {
+      width: 100%;
+      border: 1.5px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .input-control:focus { border-color: var(--brand); }
+
+    .cat-pills {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+    }
+
+    .cat-pill {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 999px;
+    }
+
+    .cat-pill.active { background: var(--brand); border-color: var(--brand); color: #ffffff; }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .dish-card {
+      border: 1.5px solid var(--line);
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dish-card.picked { border-color: var(--brand); background: var(--brand-soft); }
+    .dish-top { display: flex; gap: 10px; align-items: center; }
+
+    .dish-em {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      flex: none;
+    }
+
+    .dish-name { font-weight: 800; font-size: 13.5px; line-height: 1.25; }
+    .dish-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .dish-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .dish-price { font-weight: 800; color: var(--brand); font-size: 14px; }
+    .qty-box { display: inline-flex; align-items: center; gap: 6px; }
+
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+    }
+
+    .qty-num { min-width: 18px; text-align: center; font-weight: 800; font-size: 13px; }
+
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 800;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #ffffff; }
+    .btn-success { background: var(--ok); color: #ffffff; }
+    .btn-ghost { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+    .btn-sm { padding: 6px 10px; font-size: 11.5px; border-radius: 9px; }
+
+    .geo-wrap { position: relative; }
+    .geo-input-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .geo-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .geo-dropdown.open { display: block; }
+
+    .geo-item {
+      width: 100%;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      text-align: left;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .geo-item:last-child { border-bottom: 0; }
+    .geo-item:hover { background: var(--brand-soft); }
+
+    .chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+    .chip-tag {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .coords-panel {
+      border: 1.5px solid var(--line);
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 12px;
+      margin: 10px 0;
+    }
+
+    .coords-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .coord-cell {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+
+    .step-pill {
+      text-align: center;
+      padding: 7px 6px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+
+    .step-pill.active { background: var(--brand-soft); color: var(--brand); border-color: var(--brand); }
+    .step-pill.done { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+
+    .cart-list {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface-2);
+      padding: 8px 10px;
+      margin: 10px 0;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .cart-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--line);
+      font-size: 12.5px;
+    }
+
+    .cart-row:last-child { border-bottom: 0; }
+    .sum-line { display: flex; justify-content: space-between; font-size: 13px; margin: 4px 0; }
+
+    .sum-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 16px;
+      font-weight: 800;
+      padding-top: 8px;
+      margin-top: 6px;
+      border-top: 1.5px solid var(--line);
+    }
+
+    .pay-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+
+    .pay-card {
+      border: 1.5px solid var(--line);
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: left;
+      font-size: 12.5px;
+    }
+
+    .pay-card.active { border-color: var(--brand); background: var(--brand-soft); }
+
+    .alert-box {
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      margin: 10px 0;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+    }
+
+    .alert-box.warn { background: var(--warn-soft); border-color: var(--warn); }
+    .alert-box.bad { background: var(--bad-soft); border-color: var(--bad); }
+    .alert-box.ok { background: var(--ok-soft); border-color: var(--ok); }
+
+    .order-list { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+
+    .order-card {
+      border: 1.5px solid var(--line);
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .order-card.selected { border-color: var(--brand); background: var(--brand-soft); }
+
+    .rider-card {
+      border: 1.5px solid var(--line);
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+    }
+
+    .rider-card.nearest { border-color: var(--ok); background: var(--ok-soft); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .badge-ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+
+    .tl-row { margin-bottom: 10px; }
+    .tl-label { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+
+    .tl-track {
+      position: relative;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      display: flex;
+    }
+
+    .tl-seg {
+      height: 100%;
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+
+    .kpi-box {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .kpi-val { font-size: 22px; font-weight: 800; color: var(--ok); line-height: 1.15; margin: 4px 0; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--nav);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 80;
+      box-shadow: var(--shadow);
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-box">
+      <div class="brand-badge">🛵</div>
+      <div>
+        <div class="brand-title">Huánuco<span>Eats</span> Express</div>
+        <div class="brand-sub">Simulador BPM · DMN 1.3 · Coordenadas & Control BAM</div>
+      </div>
+    </div>
+
+    <div class="controls-right">
+      <button type="button" class="device-btn" id="btnSim30Random" style="background:#ff8636;border-color:#ff8636;color:#171226;">
+        🎲 Simulador 30 pedidos aleatorios y pago aleatorio
+      </button>
+
+      <div class="seg-group" id="mainTabs" role="tablist">
+        <button type="button" class="seg-btn active" data-view="cliente">👤 Cliente</button>
+        <button type="button" class="seg-btn" data-view="admin">📋 Admin</button>
+        <button type="button" class="seg-btn" data-view="doble">⚡ Vista Doble</button>
+      </div>
+
+      <div class="seg-group" id="deviceSwitch">
+        <button type="button" class="device-btn active" id="btnPcView">💻 Modo PC</button>
+        <button type="button" class="device-btn" id="btnMobileView">📱 Modo Celular</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="view-cliente" class="view-panel active">
+      <div class="pc-layout" id="clienteLayout">
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">🍽️ Carta HuánucoEats Express</h2>
+                <div class="mut">Regional huanuqueño, chifa/wok, pollos, hamburguesas/salchipapas y refrescos</div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnClearAllTop">🧹 Limpiar pedido</button>
+            </div>
+
+            <div class="search-row">
+              <input type="search" id="menuSearchInput" class="input-control" placeholder="Buscar pachamanca, chaufa, salchipapa, chicha, maracuyá..." />
+            </div>
+
+            <div class="cat-pills" id="categoryPills"></div>
+            <div class="menu-grid" id="menuGrid"></div>
+          </div>
+        </div>
+
+        <div id="checkoutColumn"></div>
+      </div>
+    </section>
+
+    <section id="view-admin" class="view-panel">
+      <div class="pc-layout" id="adminLayout">
+        <div id="adminCoordsColumn"></div>
+        <div id="adminDispatchColumn"></div>
+      </div>
+    </section>
+
+    <section id="view-doble" class="view-panel">
+      <div class="dual-layout">
+        <div id="dobleLeft"></div>
+        <div id="dobleRight"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toastBox" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const BASE_LOCATION = {
+        name: "Base Jr. 28 de Julio",
+        lat: -9.930600,
+        lng: -76.242200
+      };
+
+      const PARADERO_3_DEFAULT = {
+        lat: -9.936500,
+        lng: -76.238500,
+        address: "Paradero 3, Amarilis, Huánuco, Perú",
+        zone: "Amarilis",
+        distanceKm: 1.4
+      };
+
+      const CATEGORIES = [
+        "Todos",
+        "Regional Huánuco",
+        "Chifa & Wok",
+        "Pollos & Brasas",
+        "Hamburguesas & Salchipapas",
+        "Refrescos"
+      ];
+
+      const MENU_ITEMS = [
+        { id: "pacha-1", name: "Pachamanca Huanuqueña", cat: "Regional Huánuco", price: 28.0, emoji: "🍲", desc: "Cerdo, pollo, papa nativa, camote y humita" },
+        { id: "locro-1", name: "Locro de Gallina", cat: "Regional Huánuco", price: 20.0, emoji: "🍗", desc: "Caldo tradicional con papa amarilla y fideos" },
+        { id: "picante-1", name: "Picante de Queso", cat: "Regional Huánuco", price: 16.0, emoji: "🧀", desc: "Queso serrano, ají mirasol y papas doradas" },
+        { id: "chaufa-1", name: "Chaufa Especial al Wok", cat: "Chifa & Wok", price: 17.5, emoji: "🍳", desc: "Arroz salteado al wok con pollo, chancho y huevo" },
+        { id: "aero-1", name: "Aeropuerto Huanuqueño", cat: "Chifa & Wok", price: 19.0, emoji: "🥡", desc: "Fideos chinos, chaufa y tortilla dorada" },
+        { id: "tallarin-1", name: "Tallarín Saltado Criollo", cat: "Chifa & Wok", price: 18.0, emoji: "🍜", desc: "Al wok con trozos de carne, cebolla y tomate" },
+        { id: "brasa-cuarto", name: "1/4 Pollo a la Brasa", cat: "Pollos & Brasas", price: 21.0, emoji: "🍖", desc: "Papas fritas crocantes, ensalada y salsas" },
+        { id: "crispy-combo", name: "Combo Crispy 3 Piezas", cat: "Pollos & Brasas", price: 22.5, emoji: "🍗", desc: "Piezas crocantes, papas y refresco personal" },
+        { id: "salchi-hco", name: "Salchipapa Huanuqueña", cat: "Hamburguesas & Salchipapas", price: 16.5, emoji: "🍟", desc: "Papas andinas, hot dog fino, huevo y cremas" },
+        { id: "burg-doble", name: "Hamburguesa Doble Parrillera", cat: "Hamburguesas & Salchipapas", price: 17.0, emoji: "🍔", desc: "Doble carne, queso cheddar, tocino y papas" },
+        { id: "ref-chicha", name: "Chicha Morada 1 Litro", cat: "Refrescos", price: 7.5, emoji: "🥤", desc: "Maíz morado natural con piña y canela" },
+        { id: "ref-maracuya", name: "Refresco de Maracuyá 1 Litro", cat: "Refrescos", price: 8.0, emoji: "🧃", desc: "Pulpa natural bien fría, ideal para el almuerzo" },
+        { id: "ref-carambola", name: "Refresco de Carambola 500 ml", cat: "Refrescos", price: 5.0, emoji: "🍹", desc: "Fresco y cítrico, listo para acompañar" }
+      ];
+
+      const PLACES_CLOUD = [
+        { id: "pl-1", name: "Paradero 3 · Av. Colectora", ref: "Amarilis, Huánuco", lat: -9.936500, lng: -76.238500, km: 1.4, aliases: ["paradero 3", "p3", "colectora", "paradero tres"] },
+        { id: "pl-2", name: "Paradero 1 · Paucarbamba", ref: "Amarilis, Huánuco", lat: -9.933200, lng: -76.235800, km: 1.6, aliases: ["paradero 1", "p1", "paucarbamba", "paradero uno"] },
+        { id: "pl-3", name: "Paradero 5 · Fonavi II", ref: "Amarilis, Huánuco", lat: -9.940800, lng: -76.233900, km: 2.3, aliases: ["paradero 5", "p5", "fonavi", "fonavi ii", "paradero cinco"] },
+        { id: "pl-4", name: "Plaza de Armas de Huánuco", ref: "Jr. Dos de Mayo · Centro", lat: -9.930620, lng: -76.242210, km: 0.5, aliases: ["plaza de armas", "plaza huanuco", "dos de mayo", "catedral"] },
+        { id: "pl-5", name: "Jr. 28 de Julio 345", ref: "Huánuco Centro", lat: -9.928900, lng: -76.243500, km: 0.7, aliases: ["28 de julio", "jr 28", "veintiocho de julio"] },
+        { id: "pl-6", name: "Mercado Modelo de Huánuco", ref: "Jr. Huallayco · Centro", lat: -9.932800, lng: -76.244100, km: 0.8, aliases: ["mercado modelo", "huallayco", "mercado"] },
+        { id: "pl-7", name: "Puente Huallaga · Malecón", ref: "Conexión Centro - Amarilis", lat: -9.931900, lng: -76.237400, km: 1.1, aliases: ["puente huallaga", "malecon", "malecon leoncio prado"] },
+        { id: "pl-8", name: "Puente Tingo · Salida Pillco Marca", ref: "Av. Universitaria / PE-3N", lat: -9.946200, lng: -76.244800, km: 2.4, aliases: ["puente tingo", "tingo", "pillco marca", "universitaria"] },
+        { id: "pl-9", name: "Cayhuayna · Campus UDH", ref: "Pillco Marca · Carretera Central", lat: -9.956400, lng: -76.247900, km: 3.9, aliases: ["cayhuayna", "udh", "unheval", "carretera central"] },
+        { id: "pl-10", name: "Amarilis (Zona General)", ref: "Distrito de Amarilis, Huánuco", lat: -9.935500, lng: -76.236800, km: 1.5, aliases: ["amarilis", "av peru", "av los incas"] },
+        { id: "pl-11", name: "Huánuco Centro (Zona General)", ref: "Cercado de Huánuco", lat: -9.930600, lng: -76.242200, km: 0.6, aliases: ["huanuco", "centro", "cercado", "jr general prado"] }
+      ];
+
+      const RIDERS = [
+        { id: "M-01", name: "Luis Mendoza", loc: "Jr. 28 de Julio", lat: -9.929500, lng: -76.242800, estado: "Ocupada", progreso: 45, distTotalKm: 2.8, distRecorridaKm: 1.26, pedidosIds: [] },
+        { id: "M-02", name: "Brayan Rojas", loc: "Plaza de Armas", lat: -9.931200, lng: -76.241500, estado: "Ocupada", progreso: 65, distTotalKm: 2.1, distRecorridaKm: 1.37, pedidosIds: [] },
+        { id: "M-03", name: "Kevin Espinoza", loc: "Puente Huallaga", lat: -9.932100, lng: -76.237600, estado: "Ocupada", progreso: 30, distTotalKm: 3.4, distRecorridaKm: 1.02, pedidosIds: [] },
+        { id: "M-04", name: "Diego Leandro", loc: "Paradero 3 · Amarilis", lat: -9.936200, lng: -76.238200, estado: "Ocupada", progreso: 80, distTotalKm: 3.0, distRecorridaKm: 2.40, pedidosIds: [] },
+        { id: "M-05", name: "Marco Huamán", loc: "Cayhuayna · Pillco Marca", lat: -9.955000, lng: -76.247200, estado: "Ocupada", progreso: 55, distTotalKm: 4.5, distRecorridaKm: 2.48, pedidosIds: [] }
+      ];
+
+      const PAYMENT_METHODS = ["Yape", "Plin", "Tarjeta", "Efectivo"];
+      const SAMPLE_NAMES = ["Valeria Paredes", "Carlos Quispe", "Lucía Salazar", "Jorge Hidalgo", "Andrea Tucto", "Renzo Córdova", "Fiorela Vega", "Bryan Malpartida"];
+
+      const state = {
+        view: "cliente",
+        device: "pc",
+        adminTab: "resumen",
+        category: "Todos",
+        search: "",
+        cart: {},
+        step: 1,
+        form: {
+          customerName: "",
+          address: PARADERO_3_DEFAULT.address,
+          exactDetail: "",
+          coords: { lat: PARADERO_3_DEFAULT.lat, lng: PARADERO_3_DEFAULT.lng },
+          distanceKm: PARADERO_3_DEFAULT.distanceKm,
+          peak: false,
+          traffic: false,
+          payMethod: "Yape",
+          cashBill: 50
+        },
+        orders: [],
+        riders: RIDERS.map((r) => ({ ...r, pedidosIds: [] })),
+        selectedOrderId: null,
+        bamDailyOrders: 220,
+        burstInfo: null,
+        autoInfo: null
+      };
+
+      const $ = (sel) => document.querySelector(sel);
+
+      function fmtMoney(val) {
+        const num = Number(val) || 0;
+        return "S/ " + num.toFixed(2);
+      }
+
+      function normalizeName(str) {
+        return String(str || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9\s.]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function findPlaceByName(rawText) {
+        const q = normalizeName(rawText);
+        if (!q) return null;
+
+        const scored = PLACES_CLOUD.map((p) => {
+          const hayName = normalizeName(p.name);
+          const hayRef = normalizeName(p.ref);
+          const aliases = (p.aliases || []).map(normalizeName);
+
+          let score = 0;
+          if (aliases.some((a) => q === a)) score += 100;
+          if (aliases.some((a) => a.length > 2 && q.includes(a))) score += 75;
+          if (hayName.includes(q)) score += 60;
+          if (hayRef.includes(q)) score += 35;
+
+          const tokens = q.split(" ").filter((t) => t.length >= 2);
+          tokens.forEach((tok) => {
+            if (aliases.some((a) => a.includes(tok))) score += 25;
+            else if (hayName.includes(tok)) score += 15;
+            else if (hayRef.includes(tok)) score += 10;
+          });
+
+          return { place: p, score };
+        })
+          .filter((entry) => entry.score > 0)
+          .sort((a, b) => b.score - a.score);
+
+        return scored.length > 0 ? scored[0].place : null;
+      }
+
+      function showToast(msg) {
+        const box = $("#toastBox");
+        if (!box) return;
+        box.textContent = msg;
+        box.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => box.classList.remove("show"), 2400);
+      }
+
+      function getCartCount() {
+        return Object.values(state.cart).reduce((acc, q) => acc + (Number(q) || 0), 0);
+      }
+
+      function getSubtotal() {
+        return MENU_ITEMS.reduce((acc, item) => acc + (Number(state.cart[item.id]) || 0) * item.price, 0);
+      }
+
+      function calcGeoDistanceKm(lat1, lng1, lat2, lng2) {
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const R = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return Math.max(0.4, +(R * c).toFixed(1));
+      }
+
+      function getRiderRangeMinutes(distKm, peak, traffic) {
+        const base = Math.max(8, Math.round((Number(distKm) || 1.2) * 3.5 + 6));
+        const extraPeak = peak ? 3 : 0;
+        const extraTraffic = traffic ? 7 : 0;
+        return { min: base + extraPeak, max: base + extraPeak + extraTraffic + (traffic ? 5 : 4) };
+      }
+
+      function evaluateDMN(distKm, subtotal, peak) {
+        const d = Number(distKm) || 1.2;
+        const sub = Number(subtotal) || 0;
+        if (d <= 2.0 && sub >= 35 && !peak) return { ruleId: 1, zone: "Huánuco Centro / Amarilis cercano", fee: 0, sla: 20 };
+        if (d <= 2.0) return { ruleId: 2, zone: "Huánuco Centro / Amarilis cercano", fee: 3.0, sla: 22 };
+        if (d <= 4.5) return { ruleId: 3, zone: "Amarilis", fee: 4.5, sla: 24 };
+        return { ruleId: 4, zone: "Pillco Marca / Cayhuayna", fee: 5.5, sla: 26 };
+      }
+
+      function getSelectedOrder() {
+        if (!state.orders.length) return null;
+        return state.orders.find((o) => o.id === state.selectedOrderId) || state.orders[0];
+      }
+
+      function getGoogleMapsLink(coords) {
+        const c = coords || state.form.coords || { lat: PARADERO_3_DEFAULT.lat, lng: PARADERO_3_DEFAULT.lng };
+        return `https://www.google.com/maps?q=${Number(c.lat).toFixed(6)},${Number(c.lng).toFixed(6)}`;
+      }
+
+      function applyLocation(name, lat, lng, kmOverride) {
+        const cleanLat = +Number(lat).toFixed(6);
+        const cleanLng = +Number(lng).toFixed(6);
+        const km = typeof kmOverride === "number"
+          ? +kmOverride.toFixed(1)
+          : calcGeoDistanceKm(BASE_LOCATION.lat, BASE_LOCATION.lng, cleanLat, cleanLng);
+
+        state.form.address = name;
+        state.form.coords = { lat: cleanLat, lng: cleanLng };
+        state.form.distanceKm = km;
+
+        const sel = getSelectedOrder();
+        if (sel && !sel.riderId) {
+          sel.address = name;
+          sel.coords = { lat: cleanLat, lng: cleanLng };
+          sel.gmapsLink = getGoogleMapsLink(sel.coords);
+          sel.distanceKm = km;
+          const dmn = evaluateDMN(km, sel.subtotal, sel.peak);
+          sel.fee = dmn.fee;
+          sel.total = sel.subtotal + dmn.fee;
+          sel.sla = dmn.sla;
+        }
+
+        renderAll();
+        showToast(`📍 ${name} (${cleanLat.toFixed(6)}, ${cleanLng.toFixed(6)})`);
+      }
+
+      function setPlaceByObj(place) {
+        applyLocation(`${place.name}, ${place.ref}`, place.lat, place.lng, place.km);
+      }
+
+      function locateAddressText(rawText) {
+        const txt = String(rawText || "").trim();
+        if (!txt) {
+          showToast("Escribe un paradero, calle o referencia");
+          return;
+        }
+        const matched = findPlaceByName(txt);
+        if (matched) {
+          setPlaceByObj(matched);
+          return;
+        }
+
+        const q = normalizeName(txt);
+        let anchor = PLACES_CLOUD.find((p) => p.id === "pl-1");
+        if (q.includes("amarilis") || q.includes("paucarbamba") || q.includes("colectora") || q.includes("fonavi")) {
+          anchor = PLACES_CLOUD.find((p) => p.id === "pl-10");
+        } else if (q.includes("pillco") || q.includes("cayhuayna") || q.includes("tingo") || q.includes("udh")) {
+          anchor = PLACES_CLOUD.find((p) => p.id === "pl-8");
+        } else if (q.includes("huanuco") || q.includes("centro") || q.includes("jr") || q.includes("jiron") || q.includes("plaza")) {
+          anchor = PLACES_CLOUD.find((p) => p.id === "pl-11");
+        }
+
+        const basePt = anchor || PLACES_CLOUD[0];
+        let hash = 0;
+        for (let i = 0; i < q.length; i++) {
+          hash = (hash * 31 + q.charCodeAt(i)) % 997;
+        }
+        const latOffset = (((hash % 11) - 5) * 0.00018);
+        const lngOffset = ((((hash * 7) % 11) - 5) * 0.00020);
+        applyLocation(txt, basePt.lat + latOffset, basePt.lng + lngOffset);
+      }
+
+      function triggerExactGps() {
+        if (!navigator.geolocation) {
+          showToast("Tu navegador no soporta geolocalización GPS");
+          return;
+        }
+        showToast("📡 Obteniendo coordenadas GPS...");
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = +pos.coords.latitude.toFixed(6);
+            const lng = +pos.coords.longitude.toFixed(6);
+            applyLocation(`Ubicación GPS (${lat.toFixed(6)}, ${lng.toFixed(6)})`, lat, lng);
+          },
+          () => showToast("No se pudo obtener el GPS; usa Paradero 3 o una referencia"),
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      }
+
+      function getNearestRiders(coords) {
+        const c = coords || state.form.coords || { lat: PARADERO_3_DEFAULT.lat, lng: PARADERO_3_DEFAULT.lng };
+        return state.riders.map((r) => {
+          const dist = calcGeoDistanceKm(r.lat, r.lng, c.lat, c.lng);
+          const eta = Math.max(3, Math.round(dist * 3.5 + (state.form.traffic ? 5 : 0)));
+          return { ...r, dist, eta };
+        }).sort((a, b) => a.dist - b.dist);
+      }
+
+      function getFilteredMenu() {
+        const q = (state.search || "").trim().toLowerCase();
+        return MENU_ITEMS.filter((item) => {
+          const matchCat = state.category === "Todos" || item.cat === state.category;
+          const matchText =
+            !q ||
+            item.name.toLowerCase().includes(q) ||
+            item.cat.toLowerCase().includes(q) ||
+            item.desc.toLowerCase().includes(q);
+          return matchCat && matchText;
+        });
+      }
+
+      function renderCategories() {
+        const box = $("#categoryPills");
+        if (!box) return;
+        box.innerHTML = CATEGORIES.map((cat) =>
+          `<button type="button" class="cat-pill ${state.category === cat ? "active" : ""}" data-cat="${cat}">${cat}</button>`
+        ).join("");
+      }
+
+      function renderMenu() {
+        const grid = $("#menuGrid");
+        if (!grid) return;
+        const list = getFilteredMenu();
+        if (!list.length) {
+          grid.innerHTML = `<div class="mut">No hay platos que coincidan con "${state.search}".</div>`;
+          return;
+        }
+        grid.innerHTML = list.map((item) => {
+          const qty = Number(state.cart[item.id]) || 0;
+          return `
+            <div class="dish-card ${qty > 0 ? "picked" : ""}">
+              <div class="dish-top">
+                <div class="dish-em">${item.emoji}</div>
+                <div>
+                  <div class="dish-name">${item.name}</div>
+                  <div class="dish-desc">${item.desc}</div>
+                </div>
+              </div>
+              <div class="dish-foot">
+                <span class="dish-price">${fmtMoney(item.price)}</span>
+                <div class="qty-box">
+                  <button type="button" class="qty-btn" data-qty-dec="${item.id}">−</button>
+                  <span class="qty-num">${qty}</span>
+                  <button type="button" class="qty-btn" data-qty-inc="${item.id}">+</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderCoordsBoxHtml(address, coords, distKm) {
+        const c = coords || { lat: PARADERO_3_DEFAULT.lat, lng: PARADERO_3_DEFAULT.lng };
+        const latStr = Number(c.lat).toFixed(6);
+        const lngStr = Number(c.lng).toFixed(6);
+        const gmapsUrl = getGoogleMapsLink(c);
+        return `
+          <div class="coords-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <div class="mut" style="font-weight:700;">Coordenadas reales del punto</div>
+                <div style="font-weight:800;font-size:13px;">${address}</div>
+              </div>
+              <span class="badge badge-ok">${Number(distKm).toFixed(1)} km</span>
+            </div>
+
+            <div class="coords-grid">
+              <div class="coord-cell">
+                <div class="mut" style="font-size:11px;">Latitud</div>
+                <div class="mono" style="font-weight:700;font-size:13px;">${latStr}</div>
+              </div>
+              <div class="coord-cell">
+                <div class="mut" style="font-size:11px;">Longitud</div>
+                <div class="mono" style="font-weight:700;font-size:13px;">${lngStr}</div>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px;">
+              <span class="mono mut">${latStr}, ${lngStr}</span>
+              <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--brand);font-weight:800;text-decoration:none;">
+                Abrir en Google Maps ↗
+              </a>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderCheckoutInto(targetEl) {
+        if (!targetEl) return;
+        const count = getCartCount();
+        const subtotal = getSubtotal();
+        const dmn = evaluateDMN(state.form.distanceKm, subtotal, state.form.peak);
+        const total = subtotal + dmn.fee;
+        const range = getRiderRangeMinutes(state.form.distanceKm, state.form.peak, state.form.traffic);
+        const c = state.form.coords || { lat: PARADERO_3_DEFAULT.lat, lng: PARADERO_3_DEFAULT.lng };
+
+        const cartRowsHtml = MENU_ITEMS.filter((it) => (state.cart[it.id] || 0) > 0)
+          .map((it) => {
+            const q = state.cart[it.id];
+            return `
+              <div class="cart-row">
+                <span><b>${q}×</b> ${it.name}</span>
+                <span style="display:flex;align-items:center;gap:6px;">
+                  <b>${fmtMoney(q * it.price)}</b>
+                  <button type="button" class="qty-btn" data-qty-dec="${it.id}" title="Quitar uno">✕</button>
+                </span>
+              </div>
+            `;
+          }).join("");
+
+        const step1Html = `
+          <div>
+            <label class="mut" style="font-weight:700;display:block;margin-bottom:4px;">Nombre del cliente *</label>
+            <input type="text" id="inpCustomerName" class="input-control" placeholder="Ej. Valeria Paredes" value="${state.form.customerName}" style="margin-bottom:10px;" />
+
+            <div class="geo-wrap">
+              <label class="mut" style="font-weight:700;display:block;margin-bottom:4px;">Dirección o paradero (Ej. Paradero 3, Amarilis)</label>
+              <div class="geo-input-row">
+                <input type="text" id="inpAddress" class="input-control" placeholder="Escribe paradero 3, plaza o referencia..." value="${state.form.address}" autocomplete="off" style="flex:1;min-width:170px;" />
+                <button type="button" class="btn btn-ghost btn-sm" id="btnLocateAddr">🔍 Buscar</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnExactGps">📡 GPS</button>
+              </div>
+              <div class="geo-dropdown" id="geoDropdown"></div>
+            </div>
+
+            <div class="chips-row">
+              ${PLACES_CLOUD.slice(0, 4).map((p) => `<button type="button" class="chip-tag" data-place-id="${p.id}">📍 ${p.name}</button>`).join("")}
+            </div>
+
+            ${renderCoordsBoxHtml(state.form.address, c, state.form.distanceKm)}
+
+            <label class="mut" style="font-weight:700;display:block;margin-bottom:4px;">Detalle exacto (opcional)</label>
+            <input type="text" id="inpExactDetail" class="input-control" placeholder="Ej. Casa 2do piso, puerta ploma..." value="${state.form.exactDetail}" style="margin-bottom:8px;" />
+
+            <div class="alert-box ok">
+              <div><b>Llegada estimada:</b> ${range.min} a ${range.max} min · Envío: <b>${dmn.fee === 0 ? "GRATIS" : fmtMoney(dmn.fee)}</b></div>
+            </div>
+
+            <div class="cart-list">
+              ${cartRowsHtml || `<div class="mut" style="padding:6px;">Aún no seleccionaste productos.</div>`}
+            </div>
+
+            <div class="sum-line"><span>Subtotal (${count} ítems)</span><b>${fmtMoney(subtotal)}</b></div>
+            <div class="sum-line"><span>Envío DMN</span><b>${dmn.fee === 0 ? "GRATIS" : fmtMoney(dmn.fee)}</b></div>
+            <div class="sum-total"><span>Total estimado</span><span style="color:var(--brand);">${fmtMoney(total)}</span></div>
+
+            <div style="display:flex;gap:8px;margin-top:12px;">
+              <button type="button" class="btn btn-ghost" id="btnClearOrder">Limpiar</button>
+              <button type="button" class="btn btn-primary" id="btnToStep2" style="flex:1;" ${count === 0 ? "disabled" : ""}>Revisar resumen →</button>
+            </div>
+          </div>
+        `;
+
+        const step2Html = `
+          <div>
+            <div class="alert-box">
+              <div><b>Cliente:</b> ${state.form.customerName || "Sin nombre"}</div>
+              <div><b>Dirección:</b> ${state.form.address}</div>
+              ${state.form.exactDetail ? `<div><b>Detalle exacto:</b> ${state.form.exactDetail}</div>` : ""}
+              <div><b>Coordenadas:</b> <span class="mono">${Number(c.lat).toFixed(6)}, ${Number(c.lng).toFixed(6)}</span></div>
+              <div><b>Llegada estimada:</b> ${range.min} a ${range.max} min</div>
+            </div>
+            <div class="cart-list">${cartRowsHtml || `<div class="mut">Sin ítems</div>`}</div>
+            <div class="sum-line"><span>Subtotal</span><b>${fmtMoney(subtotal)}</b></div>
+            <div class="sum-line"><span>Envío (Regla R${dmn.ruleId})</span><b>${dmn.fee === 0 ? "GRATIS" : fmtMoney(dmn.fee)}</b></div>
+            <div class="sum-total"><span>Total a pagar</span><span style="color:var(--brand);">${fmtMoney(total)}</span></div>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+              <button type="button" class="btn btn-ghost" id="btnBackTo1">← Atrás</button>
+              <button type="button" class="btn btn-success" id="btnAcceptSummary" style="flex:1;">Aceptar resumen → Pago</button>
+            </div>
+          </div>
+        `;
+
+        const methods = [
+          { id: "Yape", icon: "💜", sub: "Pago móvil al instante" },
+          { id: "Plin", icon: "💙", sub: "Transferencia rápida" },
+          { id: "Tarjeta", icon: "💳", sub: "POS inalámbrico en puerta" },
+          { id: "Efectivo", icon: "💵", sub: "Pago contra entrega" }
+        ];
+
+        const billVal = Math.max(Number(state.form.cashBill) || Math.ceil(total), Math.ceil(total));
+        const changeVal = Math.max(0, billVal - total);
+
+        const step3Html = `
+          <div>
+            <div class="pay-grid">
+              ${methods.map((m) => `
+                <button type="button" class="pay-card ${state.form.payMethod === m.id ? "active" : ""}" data-pay="${m.id}">
+                  <div style="font-weight:800;">${m.icon} ${m.id}</div>
+                  <div class="mut" style="font-size:11px;">${m.sub}</div>
+                </button>
+              `).join("")}
+            </div>
+            ${state.form.payMethod === "Tarjeta" ? `<div class="alert-box warn">💳 <b>POS inalámbrico asignado</b> para cobro al llegar.</div>` : ""}
+            ${state.form.payMethod === "Efectivo" ? `
+              <div class="alert-box">
+                <label class="mut" style="font-weight:700;display:block;margin-bottom:4px;">Billete de pago (Total: ${fmtMoney(total)})</label>
+                <input type="number" id="inpCashBill" class="input-control" min="${total.toFixed(2)}" step="1" value="${billVal}" />
+                <div style="margin-top:6px;font-weight:700;">Vuelto estimado: ${fmtMoney(changeVal)}</div>
+              </div>
+            ` : ""}
+            <div style="display:flex;gap:8px;margin-top:12px;">
+              <button type="button" class="btn btn-ghost" id="btnBackTo2">← Atrás</button>
+              <button type="button" class="btn btn-primary" id="btnConfirmOrder" style="flex:1;">✅ Confirmar pedido (${fmtMoney(total)})</button>
+            </div>
+          </div>
+        `;
+
+        targetEl.innerHTML = `
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">🧾 Tu Pedido</h3>
+              <span class="badge">${count} ítem(s)</span>
+            </div>
+            <div class="stepper">
+              <div class="step-pill ${state.step === 1 ? "active" : state.step > 1 ? "done" : ""}">1. Datos y Coords</div>
+              <div class="step-pill ${state.step === 2 ? "active" : state.step > 2 ? "done" : ""}">2. Resumen</div>
+              <div class="step-pill ${state.step === 3 ? "active" : ""}">3. Pago</div>
+            </div>
+            ${state.step === 1 ? step1Html : state.step === 2 ? step2Html : step3Html}
+          </div>
+        `;
+
+        bindCheckoutEvents(targetEl, total);
+      }
+
+      function confirmCurrentOrder() {
+        const count = getCartCount();
+        if (count === 0) return showToast("Selecciona al menos un producto");
+        const name = (state.form.customerName || "").trim();
+        if (!name) {
+          state.step = 1;
+          renderAll();
+          return showToast("Ingresa el nombre del cliente");
+        }
+
+        const subtotal = getSubtotal();
+        const dmn = evaluateDMN(state.form.distanceKm, subtotal, state.form.peak);
+        const total = subtotal + dmn.fee;
+        const range = getRiderRangeMinutes(state.form.distanceKm, state.form.peak, state.form.traffic);
+        const c = state.form.coords || { lat: PARADERO_3_DEFAULT.lat, lng: PARADERO_3_DEFAULT.lng };
+        const latFixed = Number(c.lat).toFixed(6);
+        const lngFixed = Number(c.lng).toFixed(6);
+
+        const itemsSummary = MENU_ITEMS.filter((it) => (state.cart[it.id] || 0) > 0)
+          .map((it) => `${state.cart[it.id]}× ${it.name}`)
+          .join(", ");
+
+        const orderId = "PED-" + String(100 + state.orders.length + 1);
+        const newOrder = {
+          id: orderId,
+          customer: name,
+          address: state.form.address || PARADERO_3_DEFAULT.address,
+          exactDetail: (state.form.exactDetail || "").trim(),
+          itemsSummary,
+          coords: { lat: Number(latFixed), lng: Number(lngFixed) },
+          gmapsLink: `https://www.google.com/maps?q=${latFixed},${lngFixed}`,
+          distanceKm: state.form.distanceKm,
+          peak: state.form.peak,
+          traffic: state.form.traffic,
+          payMethod: state.form.payMethod,
+          needsPos: state.form.payMethod === "Tarjeta",
+          subtotal,
+          fee: dmn.fee,
+          total,
+          ruleId: dmn.ruleId,
+          zone: dmn.zone,
+          sla: dmn.sla,
+          etaMin: range.min,
+          etaMax: range.max,
+          status: "Pendiente de despacho",
+          riderId: null,
+          riderName: null,
+          batch: null
+        };
+
+        state.orders.unshift(newOrder);
+        state.selectedOrderId = newOrder.id;
+        state.cart = {};
+        state.step = 1;
+        state.form.exactDetail = "";
+        renderAll();
+        showToast(`✅ Pedido ${orderId} registrado`);
+      }
+
+      function generateThirtyRandomOrders(busyRidersMode = false) {
+        const mainDishes = MENU_ITEMS.filter((m) => m.cat !== "Refrescos");
+        const drinks = MENU_ITEMS.filter((m) => m.cat === "Refrescos");
+
+        for (let i = 0; i < 30; i++) {
+          const dish = mainDishes[Math.floor(Math.random() * mainDishes.length)];
+          const qtyDish = 1 + Math.floor(Math.random() * 2);
+          const subtotalDish = dish.price * qtyDish;
+
+          let drinkText = "";
+          let subtotalDrink = 0;
+          if (Math.random() > 0.45 && drinks.length > 0) {
+            const dr = drinks[Math.floor(Math.random() * drinks.length)];
+            const qtyDr = 1 + Math.floor(Math.random() * 2);
+            subtotalDrink = dr.price * qtyDr;
+            drinkText = `, ${qtyDr}× ${dr.name}`;
+          }
+
+          const place = PLACES_CLOUD[Math.floor(Math.random() * PLACES_CLOUD.length)];
+          const payMethod = PAYMENT_METHODS[Math.floor(Math.random() * PAYMENT_METHODS.length)];
+          const subtotal = +(subtotalDish + subtotalDrink).toFixed(2);
+          const dmn = evaluateDMN(place.km, subtotal, busyRidersMode);
+          const total = +(subtotal + dmn.fee).toFixed(2);
+          const range = getRiderRangeMinutes(place.km, busyRidersMode, busyRidersMode);
+          const latFixed = Number(place.lat).toFixed(6);
+          const lngFixed = Number(place.lng).toFixed(6);
+          const numStr = String(100 + state.orders.length + 1);
+          const id = `PED-${numStr}`;
+
+          state.orders.unshift({
+            id,
+            customer: `${SAMPLE_NAMES[i % SAMPLE_NAMES.length]} #${i + 1}`,
+            address: `${place.name}, ${place.ref}`,
+            exactDetail: "",
+            itemsSummary: `${qtyDish}× ${dish.name}${drinkText}`,
+            coords: { lat: Number(latFixed), lng: Number(lngFixed) },
+            gmapsLink: `https://www.google.com/maps?q=${latFixed},${lngFixed}`,
+            distanceKm: place.km,
+            peak: busyRidersMode,
+            traffic: busyRidersMode,
+            payMethod,
+            needsPos: payMethod === "Tarjeta",
+            subtotal,
+            fee: dmn.fee,
+            total,
+            ruleId: dmn.ruleId,
+            zone: dmn.zone,
+            sla: dmn.sla,
+            etaMin: range.min,
+            etaMax: range.max,
+            status: busyRidersMode ? "En cola (motos ocupadas)" : "Pendiente de despacho",
+            riderId: null,
+            riderName: null,
+            batch: null
+          });
+        }
+
+        if (!state.selectedOrderId && state.orders.length > 0) {
+          state.selectedOrderId = state.orders[0].id;
+        }
+
+        if (busyRidersMode) {
+          const queuedCount = state.orders.filter((o) => o.status.includes("cola") || o.status.includes("Pendiente")).length;
+          state.burstInfo = {
+            burstSize: 30,
+            busyRiders: state.riders.length,
+            queuedCount,
+            extraWaitMin: Math.max(12, Math.ceil(queuedCount / state.riders.length) * 6)
+          };
+          showToast(`🚨 30 pedidos en ráfaga: ${queuedCount} en cola por motos ocupadas`);
+        } else {
+          showToast("🎲 30 pedidos de comidas y pagos aleatorios generados");
+        }
+      }
+
+      function automateSystemDispatch() {
+        if (state.orders.length === 0) {
+          generateThirtyRandomOrders(true);
+        }
+
+        const pendingOrders = state.orders.filter((o) => !o.status.startsWith("Entregado"));
+        state.riders.forEach((r) => {
+          r.pedidosIds = [];
+        });
+
+        const groups = {
+          Amarilis: [],
+          Centro: [],
+          Pillco: []
+        };
+
+        pendingOrders.forEach((o) => {
+          const z = normalizeName(`${o.address} ${o.zone}`);
+          if (z.includes("amarilis") || z.includes("paradero") || z.includes("paucarbamba")) {
+            groups.Amarilis.push(o);
+          } else if (z.includes("pillco") || z.includes("cayhuayna") || z.includes("tingo")) {
+            groups.Pillco.push(o);
+          } else {
+            groups.Centro.push(o);
+          }
+        });
+
+        const orderedBatch = [...groups.Amarilis, ...groups.Centro, ...groups.Pillco];
+        const riderCount = state.riders.length;
+        let assignedCount = 0;
+        let queuedCount = 0;
+
+        orderedBatch.forEach((order, idx) => {
+          const rider = state.riders[idx % riderCount];
+          const batchNum = Math.floor(idx / 3) + 1;
+          order.batch = `Lote #${batchNum}`;
+
+          if (rider.pedidosIds.length < 4) {
+            rider.pedidosIds.push(order.id);
+            order.riderId = rider.id;
+            order.riderName = rider.name;
+            order.status = rider.pedidosIds.length === 1 ? `En ruta (${rider.id})` : `Pre-asignado (${rider.id})`;
+            assignedCount++;
+          } else {
+            order.riderId = `${rider.id}·Retorno`;
+            order.riderName = rider.name;
+            order.status = "Cola retorno automático";
+            queuedCount++;
+          }
+        });
+
+        state.riders.forEach((r, idx) => {
+          r.estado = r.pedidosIds.length > 0 ? "En ruta · Lote activo" : "Disponible";
+          r.progreso = Math.min(90, 20 + idx * 14);
+          r.distRecorridaKm = +((r.distTotalKm * r.progreso) / 100).toFixed(2);
+        });
+
+        state.autoInfo = {
+          activeRiders: riderCount,
+          ridersWithLoad: state.riders.filter((r) => r.pedidosIds.length > 0).length,
+          assignedCount,
+          queuedCount,
+          kdsActive: Math.min(8, pendingOrders.length),
+          kdsQueued: Math.max(0, pendingOrders.length - 8),
+          batches: {
+            amarilis: groups.Amarilis.length,
+            centro: groups.Centro.length,
+            pillco: groups.Pillco.length
+          }
+        };
+
+        showToast(`⚙️ Automatizado en ${riderCount} motos (${assignedCount} asignados · ${queuedCount} en retorno)`);
+      }
+
+      function advanceAllRiders(stepPct = 20) {
+        if (!state.autoInfo) {
+          automateSystemDispatch();
+        }
+        let deliveredNow = 0;
+
+        state.riders.forEach((r) => {
+          r.progreso = Math.min(100, (Number(r.progreso) || 0) + stepPct);
+          r.distRecorridaKm = +(((Number(r.distTotalKm) || 2.5) * r.progreso) / 100).toFixed(2);
+
+          const targetPlace = PLACES_CLOUD.find((p) => normalizeName(r.loc).includes(normalizeName(p.name.split(" ")[0]))) || PLACES_CLOUD[0];
+          const ratio = r.progreso / 100;
+          r.lat = +(BASE_LOCATION.lat + (targetPlace.lat - BASE_LOCATION.lat) * ratio).toFixed(6);
+          r.lng = +(BASE_LOCATION.lng + (targetPlace.lng - BASE_LOCATION.lng) * ratio).toFixed(6);
+
+          if (r.progreso >= 100 && r.pedidosIds.length > 0) {
+            const doneOrderId = r.pedidosIds.shift();
+            const ped = state.orders.find((o) => o.id === doneOrderId);
+            if (ped && ped.status !== "Entregado") {
+              ped.status = "Entregado";
+              deliveredNow++;
+            }
+            if (r.pedidosIds.length > 0) {
+              r.progreso = 35;
+              r.estado = "En ruta · Siguiente entrega";
+            } else {
+              r.progreso = 15;
+              r.estado = "Retornando a base";
+            }
+          } else if (r.pedidosIds.length > 0) {
+            r.estado = `En ruta (${r.progreso}%)`;
+          }
+        });
+
+        showToast(
+          deliveredNow > 0
+            ? `🛵 Motos avanzaron: ${deliveredNow} pedido(s) entregado(s)`
+            : `🛵 Motos avanzaron +${stepPct}% en ruta`
+        );
+      }
+
+      function bindCheckoutEvents(scope, total) {
+        scope.querySelector("#inpCustomerName")?.addEventListener("input", (e) => {
+          state.form.customerName = e.target.value;
+        });
+
+        const inpAddr = scope.querySelector("#inpAddress");
+        const drop = scope.querySelector("#geoDropdown");
+        if (inpAddr && drop) {
+          const openSuggestions = (val) => {
+            const q = normalizeName(val);
+            const matches = PLACES_CLOUD.filter((p) => {
+              if (!q) return true;
+              const hay = `${normalizeName(p.name)} ${normalizeName(p.ref)} ${(p.aliases || []).map(normalizeName).join(" ")}`;
+              return hay.includes(q) || q.split(" ").some((tok) => tok.length >= 2 && hay.includes(tok));
+            });
+            drop.innerHTML = matches.map((p) => `
+              <button type="button" class="geo-item" data-drop-id="${p.id}">
+                <span><b>${p.name}</b> <span class="mut">(${p.ref})</span></span>
+                <span class="mono mut" style="font-size:11px;">${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</span>
+              </button>
+            `).join("");
+            drop.classList.add("open");
+          };
+          inpAddr.addEventListener("focus", () => openSuggestions(inpAddr.value));
+          inpAddr.addEventListener("input", (e) => {
+            state.form.address = e.target.value;
+            openSuggestions(e.target.value);
+          });
+          inpAddr.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              drop.classList.remove("open");
+              locateAddressText(inpAddr.value);
+            }
+          });
+          drop.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-drop-id]");
+            if (!btn) return;
+            const pl = PLACES_CLOUD.find((x) => x.id === btn.dataset.dropId);
+            drop.classList.remove("open");
+            if (pl) setPlaceByObj(pl);
+          });
+        }
+
+        scope.querySelector("#btnLocateAddr")?.addEventListener("click", () => {
+          locateAddressText(scope.querySelector("#inpAddress")?.value || state.form.address);
+        });
+        scope.querySelector("#btnExactGps")?.addEventListener("click", triggerExactGps);
+        scope.querySelector("#inpExactDetail")?.addEventListener("input", (e) => {
+          state.form.exactDetail = e.target.value;
+        });
+        scope.querySelectorAll("[data-place-id]").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            const pl = PLACES_CLOUD.find((x) => x.id === chip.dataset.placeId);
+            if (pl) setPlaceByObj(pl);
+          });
+        });
+        scope.querySelector("#btnClearOrder")?.addEventListener("click", clearCurrentOrder);
+        scope.querySelector("#btnToStep2")?.addEventListener("click", () => {
+          if (!(state.form.customerName || "").trim()) return showToast("Escribe el nombre del cliente");
+          if (getCartCount() === 0) return showToast("Agrega algún plato o refresco");
+          state.step = 2;
+          renderCliente();
+          renderDoble();
+        });
+        scope.querySelector("#btnBackTo1")?.addEventListener("click", () => {
+          state.step = 1;
+          renderCliente();
+          renderDoble();
+        });
+        scope.querySelector("#btnAcceptSummary")?.addEventListener("click", () => {
+          state.step = 3;
+          renderCliente();
+          renderDoble();
+        });
+        scope.querySelectorAll("[data-pay]").forEach((card) => {
+          card.addEventListener("click", () => {
+            state.form.payMethod = card.dataset.pay;
+            renderCliente();
+            renderDoble();
+          });
+        });
+        scope.querySelector("#inpCashBill")?.addEventListener("input", (e) => {
+          state.form.cashBill = Number(e.target.value) || total;
+        });
+        scope.querySelector("#btnBackTo2")?.addEventListener("click", () => {
+          state.step = 2;
+          renderCliente();
+          renderDoble();
+        });
+        scope.querySelector("#btnConfirmOrder")?.addEventListener("click", confirmCurrentOrder);
+      }
+
+      function renderCoordsSummaryCardInto(targetEl) {
+        if (!targetEl) return;
+        const sel = getSelectedOrder();
+        const activeCoords = sel ? sel.coords : state.form.coords;
+        const activeAddr = sel ? sel.address : state.form.address;
+        const activeDist = sel ? sel.distanceKm : state.form.distanceKm;
+
+        targetEl.innerHTML = `
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">📌 Coordenadas de entrega</h3>
+                <div class="mut">Sin mapa · Cálculo directo por latitud y longitud</div>
+              </div>
+              <span class="badge">${Number(activeDist).toFixed(1)} km</span>
+            </div>
+
+            ${renderCoordsBoxHtml(activeAddr, activeCoords, activeDist)}
+
+            <div class="mut" style="font-weight:700;margin-top:10px;margin-bottom:6px;">Referencias rápidas de Huánuco y Amarilis</div>
+            <div class="chips-row">
+              ${PLACES_CLOUD.map((p) => `
+                <button type="button" class="chip-tag" data-place-id="${p.id}">
+                  ${p.name} <span class="mono" style="font-weight:500;">(${p.lat.toFixed(4)}, ${p.lng.toFixed(4)})</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        `;
+
+        targetEl.querySelectorAll("[data-place-id]").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            const pl = PLACES_CLOUD.find((x) => x.id === chip.dataset.placeId);
+            if (pl) setPlaceByObj(pl);
+          });
+        });
+      }
+
+      function renderDispatchInto(targetEl) {
+        if (!targetEl) return;
+        const sel = getSelectedOrder();
+        const nearest = getNearestRiders(sel ? sel.coords : state.form.coords);
+        const auto = state.autoInfo;
+        const burst = state.burstInfo;
+        const avgPct = Math.round(state.riders.reduce((a, r) => a + (r.progreso || 0), 0) / Math.max(1, state.riders.length));
+        const kmDone = state.riders.reduce((a, r) => a + (r.distRecorridaKm || 0), 0).toFixed(2);
+        const kmTotal = state.riders.reduce((a, r) => a + (r.distTotalKm || 0), 0).toFixed(2);
+
+        const ordersHtml = state.orders.length
+          ? state.orders.slice(0, 35).map((o) => `
+              <div class="order-card ${sel && sel.id === o.id ? "selected" : ""}" data-select-order="${o.id}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <div><b>${o.id}</b> · ${o.customer} <span class="badge">${o.payMethod}</span></div>
+                  <span class="badge ${o.riderId ? "badge-ok" : "badge-warn"}">${o.status}</span>
+                </div>
+                <div class="mut" style="margin-top:3px;">${o.itemsSummary || "Combo del día"}</div>
+                <div class="mut" style="margin-top:2px;">${o.address}${o.exactDetail ? ` (${o.exactDetail})` : ""} · ${Number(o.distanceKm).toFixed(1)} km ${o.batch ? `· <b>${o.batch}</b>` : ""}</div>
+                <div class="mut mono">Coords: ${Number(o.coords?.lat ?? PARADERO_3_DEFAULT.lat).toFixed(6)}, ${Number(o.coords?.lng ?? PARADERO_3_DEFAULT.lng).toFixed(6)} · <b>${fmtMoney(o.total)}</b></div>
+              </div>
+            `).join("")
+          : `<div class="alert-box">No hay pedidos registrados aún.</div>`;
+
+        const ridersHtml = state.riders.map((r) => {
+          const nearInfo = nearest.find((n) => n.id === r.id);
+          const isAssigned = sel && (sel.riderId === r.id || sel.riderId === `${r.id}·Retorno`);
+          const pct = Number(r.progreso) || 0;
+          return `
+            <div class="rider-card ${isAssigned ? "nearest" : ""}" style="flex-direction:column;align-items:stretch;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div>
+                  <b>${r.name}</b> <span class="badge">${r.id}</span>
+                  <span class="badge ${r.pedidosIds.length > 0 ? "badge-ok" : "badge-warn"}">${r.estado || "Ocupada"}</span>
+                </div>
+                <button type="button" class="btn ${isAssigned ? "btn-ghost" : "btn-success"} btn-sm" data-take-order="${r.id}" ${!sel ? "disabled" : ""}>
+                  ${isAssigned ? "Asignada ✓" : "Asignar"}
+                </button>
+              </div>
+              <div class="mut" style="margin-top:4px;">
+                ${r.loc} · Pedidos: <b>${r.pedidosIds.length}</b> · ${Number(r.distRecorridaKm || 0).toFixed(2)}/${Number(r.distTotalKm || 0).toFixed(2)} km ${nearInfo ? `· ~${nearInfo.eta} min` : ""}
+              </div>
+              <div style="height:6px;background:var(--line);border-radius:999px;overflow:hidden;margin-top:6px;">
+                <div style="height:100%;width:${pct}%;background:var(--ok);"></div>
+              </div>
+              <div class="mono mut" style="font-size:11px;margin-top:4px;">GPS moto: ${Number(r.lat).toFixed(6)}, ${Number(r.lng).toFixed(6)} (${pct}%)</div>
+            </div>
+          `;
+        }).join("");
+
+        let subPanelHtml = "";
+        if (state.adminTab === "resumen") {
+          subPanelHtml = `
+            <div class="kpi-grid">
+              <div class="kpi-box"><div class="mut">Motos asignadas</div><div class="kpi-val">${auto ? `${auto.ridersWithLoad}/${auto.activeRiders}` : `0/${state.riders.length}`}</div></div>
+              <div class="kpi-box"><div class="mut">Pedidos asignados</div><div class="kpi-val">${auto ? auto.assignedCount : 0}</div></div>
+              <div class="kpi-box"><div class="mut">En cola retorno</div><div class="kpi-val" style="color:var(--warn);">${auto ? auto.queuedCount : (burst ? burst.queuedCount : 0)}</div></div>
+              <div class="kpi-box"><div class="mut">Cocina KDS (máx. 8)</div><div class="kpi-val" style="color:var(--brand);">${auto ? `${auto.kdsActive}/${auto.kdsQueued}` : "0/0"}</div></div>
+            </div>
+            ${auto ? `
+              <div class="alert-box ok" style="margin-top:10px;">
+                <b>Lotes por zona:</b> Amarilis (${auto.batches.amarilis}) · Centro (${auto.batches.centro}) · Pillco Marca (${auto.batches.pillco})
+              </div>
+            ` : ""}
+          `;
+        } else if (state.adminTab === "moto") {
+          subPanelHtml = `
+            <div class="alert-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span><b>Avance global:</b> ${avgPct}% · <b>${kmDone} / ${kmTotal} km</b></span>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-primary btn-sm" id="btnAdvanceMoto25">+25% Ruta</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnResetMotos">Reiniciar</button>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          subPanelHtml = `
+            <div class="alert-box">
+              <div><b>1. Cola FIFO:</b> Ordena los 30 pedidos sin pérdida ni duplicados.</div>
+              <div><b>2. Lotes por zona:</b> Agrupa por Amarilis, Centro y Pillco Marca.</div>
+              <div><b>3. Ritmo KDS:</b> Limita a 8 comandas activas para evitar platos fríos.</div>
+              <div><b>4. Reparto + Avance:</b> Asigna todas las motos y actualiza km y coordenadas al avanzar.</div>
+            </div>
+          `;
+        }
+
+        targetEl.innerHTML = `
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">⚙️ Ráfaga 30 pedidos y automatización</h3>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn30BusyRiders" style="border-color:var(--bad);color:var(--bad);">🚨 30 pedidos (motos ocupadas)</button>
+                <button type="button" class="btn btn-success btn-sm" id="btnAutomateSystem">⚙️ Automatizar con sistema</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnAdvanceMotosTop">🛵 Avanzar motos (+20%)</button>
+              </div>
+            </div>
+
+            <div class="cat-pills" style="margin-bottom:10px;">
+              <button type="button" class="cat-pill ${state.adminTab === "resumen" ? "active" : ""}" data-admintab="resumen">Resumen</button>
+              <button type="button" class="cat-pill ${state.adminTab === "moto" ? "active" : ""}" data-admintab="moto">Avance de motos</button>
+              <button type="button" class="cat-pill ${state.adminTab === "proc" ? "active" : ""}" data-admintab="proc">Ver procedimiento</button>
+            </div>
+
+            ${subPanelHtml}
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">📥 Pedidos (${state.orders.length})</h3>
+              ${state.orders.length ? `<button type="button" class="btn btn-ghost btn-sm" id="btnClearOrdersAdmin">Limpiar</button>` : ""}
+            </div>
+            <div class="order-list">${ordersHtml}</div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3 class="card-title">🛵 Todas las motos (${state.riders.length})</h3></div>
+            ${ridersHtml}
+          </div>
+        `;
+
+        targetEl.querySelectorAll("[data-admintab]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.adminTab = btn.dataset.admintab;
+            renderAdmin();
+            renderDoble();
+          });
+        });
+
+        targetEl.querySelector("#btn30BusyRiders")?.addEventListener("click", () => {
+          generateThirtyRandomOrders(true);
+          renderAll();
+        });
+
+        targetEl.querySelector("#btnAutomateSystem")?.addEventListener("click", () => {
+          automateSystemDispatch();
+          renderAll();
+        });
+
+        targetEl.querySelector("#btnAdvanceMotosTop")?.addEventListener("click", () => {
+          advanceAllRiders(20);
+          renderAll();
+        });
+
+        targetEl.querySelector("#btnAdvanceMoto25")?.addEventListener("click", () => {
+          advanceAllRiders(25);
+          renderAll();
+        });
+
+        targetEl.querySelector("#btnResetMotos")?.addEventListener("click", () => {
+          state.riders = RIDERS.map((r) => ({ ...r, pedidosIds: [] }));
+          state.autoInfo = null;
+          renderAll();
+          showToast("🛵 Motos reiniciadas");
+        });
+
+        targetEl.querySelector("#btnClearOrdersAdmin")?.addEventListener("click", () => {
+          state.orders = [];
+          state.selectedOrderId = null;
+          state.burstInfo = null;
+          state.autoInfo = null;
+          state.riders.forEach((r) => { r.pedidosIds = []; });
+          renderAll();
+          showToast("🧹 Pedidos eliminados");
+        });
+
+        targetEl.querySelectorAll("[data-select-order]").forEach((card) => {
+          card.addEventListener("click", () => {
+            state.selectedOrderId = card.dataset.selectOrder;
+            renderAdmin();
+            renderDoble();
+          });
+        });
+
+        targetEl.querySelectorAll("[data-take-order]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const currentOrder = getSelectedOrder();
+            const rider = state.riders.find((r) => r.id === btn.dataset.takeOrder);
+            if (!currentOrder || !rider) return;
+            currentOrder.riderId = rider.id;
+            currentOrder.riderName = rider.name;
+            currentOrder.status = `En camino (${rider.name})`;
+            if (!rider.pedidosIds.includes(currentOrder.id)) rider.pedidosIds.push(currentOrder.id);
+            renderAdmin();
+            renderDoble();
+            showToast(`🛵 ${rider.name} tomó ${currentOrder.id}`);
+          });
+        });
+      }
+
+      function renderBamCardInto(targetEl) {
+        if (!targetEl) return;
+        const daily = Number(state.bamDailyOrders) || 220;
+        const loadRatio = Math.min(1.25, daily / 220);
+        const avgCycle = +(22 + (loadRatio - 0.36) * 5.2 + (state.form.traffic ? 3.5 : 0)).toFixed(1);
+        targetEl.innerHTML = `
+          <div class="card">
+            <div class="card-head"><h3 class="card-title">📊 Control BAM · AS-IS vs TO-BE</h3></div>
+            <div class="tl-row">
+              <div class="tl-label">AS-IS: 65,0 min</div>
+              <div class="tl-track"><div class="tl-seg" style="width:60%;background:#dc2626;">Manual / Espera</div><div class="tl-seg" style="width:40%;background:#475569;">Ruta</div></div>
+            </div>
+            <div class="tl-row">
+              <div class="tl-label">TO-BE: ${avgCycle} min</div>
+              <div class="tl-track"><div class="tl-seg" style="width:55%;background:#1e3a8a;">Cocina + Moto</div><div class="tl-seg" style="width:45%;background:#10a363;">Entrega</div></div>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-box"><div class="mut">Ciclo promedio</div><div class="kpi-val">${avgCycle} min</div></div>
+              <div class="kpi-box"><div class="mut">Satisfacción</div><div class="kpi-val">96%</div></div>
+            </div>
+          </div>
+        `;
+      }
+
+      function clearCurrentOrder() {
+        state.cart = {};
+        state.step = 1;
+        state.form.customerName = "";
+        state.form.exactDetail = "";
+        state.form.address = PARADERO_3_DEFAULT.address;
+        state.form.coords = { lat: PARADERO_3_DEFAULT.lat, lng: PARADERO_3_DEFAULT.lng };
+        state.form.distanceKm = PARADERO_3_DEFAULT.distanceKm;
+        renderAll();
+        showToast("🧹 Pedido limpiado");
+      }
+
+      function renderCliente() {
+        renderCategories();
+        renderMenu();
+        if (state.view === "cliente") renderCheckoutInto($("#checkoutColumn"));
+      }
+
+      function renderAdmin() {
+        if (state.view === "admin") {
+          renderCoordsSummaryCardInto($("#adminCoordsColumn"));
+          renderDispatchInto($("#adminDispatchColumn"));
+          renderBamCardInto($("#adminDispatchColumn"));
+        }
+      }
+
+      function renderDoble() {
+        if (state.view !== "doble") return;
+        const left = $("#dobleLeft");
+        const right = $("#dobleRight");
+        const count = getCartCount();
+        const subtotal = getSubtotal();
+        const dmn = evaluateDMN(state.form.distanceKm, subtotal, state.form.peak);
+        const total = subtotal + dmn.fee;
+        const c = state.form.coords || { lat: PARADERO_3_DEFAULT.lat, lng: PARADERO_3_DEFAULT.lng };
+
+        left.innerHTML = `
+          <div class="card">
+            <div class="card-head"><h3 class="card-title">⚡ Pedido Rápido</h3><button type="button" class="btn btn-ghost btn-sm" id="btnDobleClear">🧹 Limpiar</button></div>
+            <input type="text" id="dobleName" class="input-control" placeholder="Nombre del cliente" value="${state.form.customerName}" style="margin-bottom:8px;" />
+            <input type="text" id="dobleAddr" class="input-control" placeholder="Dirección (Ej. Paradero 3, Amarilis)" value="${state.form.address}" style="margin-bottom:8px;" />
+            <div class="mut mono" style="font-size:11.5px;margin-bottom:8px;">Coords: ${Number(c.lat).toFixed(6)}, ${Number(c.lng).toFixed(6)}</div>
+            <div class="chips-row" style="margin-bottom:10px;">
+              ${MENU_ITEMS.slice(0, 6).map((it) => `<button type="button" class="chip-tag" data-doble-add="${it.id}">${it.emoji} ${it.name}</button>`).join("")}
+            </div>
+            <div class="sum-line"><span>Ítems: <b>${count}</b></span><b>Total: ${fmtMoney(total)}</b></div>
+            <button type="button" class="btn btn-primary" id="btnDobleConfirm" style="width:100%;margin-top:8px;" ${count === 0 ? "disabled" : ""}>Registrar pedido →</button>
+          </div>
+        `;
+        left.querySelector("#btnDobleClear")?.addEventListener("click", clearCurrentOrder);
+        left.querySelector("#dobleName")?.addEventListener("input", (e) => { state.form.customerName = e.target.value; });
+        left.querySelector("#dobleAddr")?.addEventListener("input", (e) => {
+          state.form.address = e.target.value;
+          locateAddressText(e.target.value);
+        });
+        left.querySelectorAll("[data-doble-add]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.cart[btn.dataset.dobleAdd] = (state.cart[btn.dataset.dobleAdd] || 0) + 1;
+            renderCliente();
+            renderDoble();
+          });
+        });
+        left.querySelector("#btnDobleConfirm")?.addEventListener("click", confirmCurrentOrder);
+
+        right.innerHTML = `<div id="dobleCoordsBox"></div><div id="dobleDispatchBox"></div>`;
+        renderCoordsSummaryCardInto(right.querySelector("#dobleCoordsBox"));
+        renderDispatchInto(right.querySelector("#dobleDispatchBox"));
+      }
+
+      function renderAll() {
+        document.querySelectorAll(".view-panel").forEach((panel) => {
+          panel.classList.toggle("active", panel.id === `view-${state.view}`);
+        });
+        document.querySelectorAll("#mainTabs .seg-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.view === state.view);
+        });
+        document.body.classList.toggle("device-mobile", state.device === "mobile");
+        $("#btnPcView")?.classList.toggle("active", state.device === "pc");
+        $("#btnMobileView")?.classList.toggle("active", state.device === "mobile");
+        renderCliente();
+        renderAdmin();
+        renderDoble();
+      }
+
+      function bindGlobalEvents() {
+        $("#btnSim30Random")?.addEventListener("click", () => {
+          generateThirtyRandomOrders(false);
+          renderAll();
+        });
+        $("#mainTabs")?.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-view]");
+          if (!btn) return;
+          state.view = btn.dataset.view;
+          renderAll();
+        });
+        $("#btnPcView")?.addEventListener("click", () => { state.device = "pc"; renderAll(); });
+        $("#btnMobileView")?.addEventListener("click", () => { state.device = "mobile"; renderAll(); });
+        $("#btnClearAllTop")?.addEventListener("click", clearCurrentOrder);
+        $("#menuSearchInput")?.addEventListener("input", (e) => { state.search = e.target.value; renderMenu(); });
+        $("#categoryPills")?.addEventListener("click", (e) => {
+          const pill = e.target.closest("[data-cat]");
+          if (!pill) return;
+          state.category = pill.dataset.cat;
+          renderCategories();
+          renderMenu();
+        });
+        $("#menuGrid")?.addEventListener("click", (e) => {
+          const incBtn = e.target.closest("[data-qty-inc]");
+          const decBtn = e.target.closest("[data-qty-dec]");
+          if (incBtn) {
+            const id = incBtn.dataset.qtyInc;
+            state.cart[id] = (state.cart[id] || 0) + 1;
+            renderCliente();
+            renderDoble();
+          } else if (decBtn) {
+            const id = decBtn.dataset.qtyDec;
+            const next = Math.max(0, (state.cart[id] || 0) - 1);
+            if (next === 0) delete state.cart[id]; else state.cart[id] = next;
+            renderCliente();
+            renderDoble();
+          }
+        });
+        $("#checkoutColumn")?.addEventListener("click", (e) => {
+          const decBtn = e.target.closest("[data-qty-dec]");
+          if (!decBtn) return;
+          const id = decBtn.dataset.qtyDec;
+          const next = Math.max(0, (state.cart[id] || 0) - 1);
+          if (next === 0) delete state.cart[id]; else state.cart[id] = next;
+          renderCliente();
+          renderDoble();
+        });
+        document.addEventListener("click", (e) => {
+          const drop = $("#geoDropdown");
+          if (drop && !e.target.closest(".geo-wrap")) drop.classList.remove("open");
+        });
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        try {
+          bindGlobalEvents();
+          renderAll();
+        } catch (err) {
+          console.error(err);
+          showToast("Error al iniciar la aplicación");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
